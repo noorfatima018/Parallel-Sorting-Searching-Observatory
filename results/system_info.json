@@ -1,0 +1,8 @@
+{
+  "os": "Windows-11-10.0.26200-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 78 Stepping 3, GenuineIntel",
+  "python_version": "3.14.3",
+  "logical_cores": 4,
+  "multiprocessing_start_method": "spawn"
+}

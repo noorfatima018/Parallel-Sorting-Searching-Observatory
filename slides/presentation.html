@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS-424 Topic 4 — Parallel Sorting &amp; Searching Presentation</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --sky: #0284c7;
+      --sky-bg: #f0f9ff;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #e2e8f0;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .deck {
+      width: min(1120px, 96vw);
+      aspect-ratio: 16 / 9;
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar { height: 6px; background: var(--sky); width: 100%; }
+    .slide {
+      display: none;
+      flex: 1;
+      padding: 28px 42px 22px;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      text-transform: uppercase;
+    }
+    h1 { font-size: 38px; line-height: 1.15; margin-top: 10px; color: var(--ink); }
+    h2 { font-size: 25px; line-height: 1.2; margin-top: 4px; color: var(--ink); }
+    .subtitle { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0; }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.sky { background: var(--sky-bg); border-color: #bae6fd; }
+    .card.emerald { background: var(--emerald-bg); border-color: #a7f3d0; }
+    .card h3 { font-size: 15px; color: var(--ink); }
+    ul { padding-left: 18px; display: flex; flex-direction: column; gap: 9px; font-size: 14px; line-height: 1.45; color: #334155; }
+    li strong { color: var(--ink); }
+    .chart-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .chart-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 600;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--ink);
+    }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    button {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary { background: var(--sky); color: #ffffff; border-color: var(--sky); }
+    .hint { font-size: 12px; color: #475569; }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .controls { display: none; }
+      .deck { width: 100%; box-shadow: none; border: none; border-radius: 0; }
+      .slide { display: flex !important; page-break-after: always; height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="top-bar"></div>
+
+    <!-- Slide 1 -->
+    <section class="slide active">
+      <div>
+        <div class="kicker">CS-424: Parallel and Distributed Computing</div>
+        <h1 style="margin-top: 28px;">Parallel Sorting and Searching System</h1>
+        <p class="subtitle" style="font-size: 17px; margin-top: 10px;">
+          Topic 4 &bull; Multi-Core Data Decomposition, Empirical Benchmarking &amp; Next.js Observatory
+        </p>
+      </div>
+      <div class="card sky">
+        <h3>Key Project Highlights</h3>
+        <ul>
+          <li><strong>True Multi-Core Execution:</strong> Python <code>ProcessPoolExecutor</code> &amp; <code>SharedMemory</code> bypassing the GIL across P = 1, 2, 4, 8 workers.</li>
+          <li><strong>Performance Metrics:</strong> Execution Time (T), Speedup (S = T<sub>seq</sub> / T<sub>par</sub>), Efficiency (E = S / P), and Amdahl's Law analysis.</li>
+          <li><strong>Deliverables:</strong> Automated verification suite, CSV/PNG benchmarks, Word documentation, slides, and a white-theme Next.js web runner.</li>
+        </ul>
+      </div>
+      <div class="footer">
+        <span>Presenter: [Your Name / Roll No.] &bull; Windows 11, Python 3.14.3, 4 Logical Cores</span>
+        <span>Slide 1 / 11</span>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Problem Identification &amp; Motivation</h2>
+        <p class="subtitle">Why sequential baselines and Python threads hit bottlenecks at scale</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Algorithmic Bottlenecks</h3>
+          <ul>
+            <li><strong>Sorting O(N log N):</strong> Single-core merge sort leaves remaining CPU cores idle on large arrays (50k–500k+ items).</li>
+            <li><strong>Unsorted Search O(N):</strong> Scanning unsorted or streaming arrays checks every item in worst-case absent lookups.</li>
+            <li><strong>Sorted vs. Unsorted:</strong> Sorted binary search runs in O(log N); parallel linear search targets unsorted data where sorting first is too expensive.</li>
+          </ul>
+        </div>
+        <div class="card sky">
+          <h3>Why Multiprocessing Over Threading?</h3>
+          <ul>
+            <li><strong>CPython GIL:</strong> Global Interpreter Lock serializes Python bytecode across threads inside one process.</li>
+            <li><strong>Thread Limitation:</strong> <code>threading</code> helps I/O-bound tasks but fails to scale CPU-bound sort/search across cores.</li>
+            <li><strong>Process Isolation:</strong> <code>ProcessPoolExecutor</code> gives each worker its own interpreter and GIL for genuine multi-core execution.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 2 / 11</span></div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>System Architecture &amp; Data Decomposition</h2>
+        <p class="subtitle">Balanced range slicing, parallel merge topologies, and zero-copy shared memory</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card sky">
+          <h3>Parallel Merge Sort Pipeline</h3>
+          <ul>
+            <li><strong>Balanced Partitioning:</strong> <code>divmod(N, P * cpw)</code> ensures chunk sizes differ by at most 1 element.</li>
+            <li><strong>Map Phase:</strong> Workers sort chunks concurrently via pure-Python merge sort.</li>
+            <li><strong>Reduce Phase:</strong> Supports <strong>Pairwise Binary Tree Merge</strong> (parallel rounds) and <strong>K-Way Heap Merge</strong> (<code>heapq.merge</code>).</li>
+          </ul>
+        </div>
+        <div class="card emerald">
+          <h3>Parallel Search &amp; SharedMemory</h3>
+          <ul>
+            <li><strong>Pickled Mode:</strong> Distributes <code>(chunk, offset, target)</code> via pipes; returns <code>min(valid_indices)</code>.</li>
+            <li><strong>SharedMemorySearchIndex:</strong> Packs 64-bit integers once into OS shared memory; workers scan slices directly with zero pickling.</li>
+            <li><strong>Next.js Observatory:</strong> White-theme web UI invokes live Python runs via <code>/api/run</code> and <code>/api/verify</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 3 / 11</span></div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Implementation &amp; Automated Verification</h2>
+        <p class="subtitle">Modular codebase verified against Python built-ins</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Project Modules</h3>
+          <ul>
+            <li><strong>generator.py:</strong> Deterministic random, sorted, reverse arrays &amp; search keys.</li>
+            <li><strong>sequential.py:</strong> Pure-Python merge sort, linear search, and binary search baselines.</li>
+            <li><strong>parallel_ops.py:</strong> Windows <code>spawn</code>-safe workers, pairwise/k-way sort, &amp; SharedMemory search.</li>
+            <li><strong>benchmark.py:</strong> Assertions, multi-trial timing, CSV &amp; 5 PNG plots.</li>
+            <li><strong>web_runner.py + frontend/:</strong> Next.js 16 white-theme observatory.</li>
+          </ul>
+        </div>
+        <div class="card emerald">
+          <h3>Correctness Assertions (--verify-only)</h3>
+          <ul>
+            <li><strong>Boundary Cases:</strong> Empty <code>[]</code>, single element <code>[42]</code>, 2-element sorted/unsorted.</li>
+            <li><strong>Value Extremes:</strong> All duplicates, negatives, heavy duplicate keys.</li>
+            <li><strong>Uneven Splits:</strong> Prime length <code>N = 1,009</code> across P = 1, 2, 4.</li>
+            <li><strong>100% Parity:</strong> Verified against <code>sorted()</code> and <code>list.index()</code> across both merge strategies and <code>SharedMemory</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 4 / 11</span></div>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Test Environment &amp; Metrics</h2>
+        <p class="subtitle">Hardware specs and mathematical evaluation criteria</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Workstation Specifications</h3>
+          <ul>
+            <li><strong>OS:</strong> Windows 11 (AMD64, 10.0.26200)</li>
+            <li><strong>CPU:</strong> Intel64 Family 6 Model 78 Stepping 3 (4 logical cores / 2 physical w/ SMT)</li>
+            <li><strong>Python:</strong> 3.14.3 (<code>spawn</code> multiprocessing)</li>
+            <li><strong>Methodology:</strong> 3 trials per config (mean, min, std recorded)</li>
+          </ul>
+        </div>
+        <div class="card sky">
+          <h3>Core PDC Formulas</h3>
+          <div class="formula">S(P) = T_sequential / T_parallel(P)</div>
+          <div class="formula">E(P) = S(P) / P</div>
+          <div class="formula">S_max(P) = 1 / ((1 - f) + f / P)  [Amdahl]</div>
+          <p style="font-size: 13px; color: #334155;">
+            Both sequential and parallel workers run the identical pure-Python merge sort so speedup measures true parallel scaling fairly.
+          </p>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 5 / 11</span></div>
+    </section>
+
+    <!-- Slide 6 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Parallel Sorting: Execution Time vs. Size</h2>
+        <p class="subtitle">Warm ProcessPoolExecutor scales smoothly as dataset size grows</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2" style="grid-template-columns: 1.45fr 1fr;">
+        <div class="chart-box"><img src="../results/sort_time_vs_size.png" alt="Sort Time vs Size" /></div>
+        <div class="card">
+          <h3>Key Measurements</h3>
+          <ul>
+            <li><strong>N = 100,000:</strong> 0.553s &rarr; 0.260s at P=4 (<strong>2.12x</strong>)</li>
+            <li><strong>N = 250,000:</strong> 1.781s &rarr; 0.685s at P=2 (<strong>2.60x</strong>)</li>
+            <li><strong>N = 500,000:</strong> 2.911s &rarr; 1.440s at P=4 (<strong>2.02x</strong>)</li>
+            <li><strong>Insight:</strong> As N increases, O(N log N) work dominates IPC overhead.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 6 / 11</span></div>
+    </section>
+
+    <!-- Slide 7 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Speedup, Efficiency &amp; Oversubscription</h2>
+        <p class="subtitle">Physical cores vs. Hyper-Threading, P=8 contention, and Windows cold spawn</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="chart-box"><img src="../results/sort_speedup_vs_workers.png" alt="Speedup vs Workers" /></div>
+        <div class="chart-box"><img src="../results/sort_efficiency_vs_workers.png" alt="Efficiency vs Workers" /></div>
+      </div>
+      <div class="footer">
+        <span>P=2 saturates 2 physical cores (E=0.81–1.30); P=4 reaches 2.02x (E=0.51); P=8 oversubscription drops to 1.83x; Cold spawn adds ~2.15s</span>
+        <span>Slide 7 / 11</span>
+      </div>
+    </section>
+
+    <!-- Slide 8 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Parallel Search: IPC Bottleneck &amp; SharedMemory Fix</h2>
+        <p class="subtitle">Worst-case absent key scan (250k to 2,000,000 elements)</p>
+        <div class="divider"></div>
+      </div>
+      <div class="chart-box" style="flex: 1; min-height: 0;"><img src="../results/search_comparison.png" alt="Search Comparison" /></div>
+      <div class="card emerald" style="margin-top: 12px; padding: 12px 16px;">
+        <ul style="gap: 4px; font-size: 13px;">
+          <li><strong>Pickling Bottleneck:</strong> Pickled Warm search is slower than Sequential (268ms vs 147ms at 2M, S=0.55x) because serializing O(N) ints exceeds scan cost.</li>
+          <li><strong>SharedMemory Fix:</strong> Zero-copy <code>SharedMemorySearchIndex</code> hits <strong>1.89x</strong> at 500k (25.1ms vs 47.5ms) and <strong>1.34x</strong> at 2M (109.7ms).</li>
+        </ul>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 8 / 11</span></div>
+    </section>
+
+    <!-- Slide 9 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Optimization Factors Analysis (N = 500,000)</h2>
+        <p class="subtitle">Merge topology, chunk granularity, and input distributions</p>
+        <div class="divider"></div>
+      </div>
+      <div class="chart-box" style="flex: 1; min-height: 0;"><img src="../results/optimization_analysis.png" alt="Optimization Analysis" /></div>
+      <div class="card" style="margin-top: 12px; padding: 12px 16px;">
+        <ul style="gap: 4px; font-size: 13px;">
+          <li><strong>Merge Bottleneck:</strong> Final O(N) 2-way merge limits Amdahl speedup; at P=8, <code>kway</code> (1.17s) beats <code>pairwise</code> (1.34s) by avoiding extra IPC rounds.</li>
+          <li><strong>Chunk Sizing &amp; Distributions:</strong> <code>cpw=2</code> is optimal (1.2988s, 1.65x); <code>cpw=8</code> degrades (1.3868s). Random (1.80x), Reverse (1.68x), Sorted (1.64x).</li>
+        </ul>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 9 / 11</span></div>
+    </section>
+
+    <!-- Slide 10 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Interactive Next.js Web Observatory</h2>
+        <p class="subtitle">Clean white-theme frontend connected directly to Python multi-core workers</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-3">
+        <div class="card sky">
+          <h3>Overview &amp; SVG Charts</h3>
+          <ul>
+            <li>Live-loaded from <code>results/*.csv</code> via <code>/api/results</code>.</li>
+            <li>Interactive hover tooltips, Speedup/Efficiency toggle, &amp; Cold Spawn toggle.</li>
+          </ul>
+        </div>
+        <div class="card emerald">
+          <h3>Live Execution Lab</h3>
+          <ul>
+            <li>Configure N, P, chunking, merge strategy, &amp; search IPC mode.</li>
+            <li>Spawns real Python workers via <code>/api/run</code> &amp; shows balanced chunk splits.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Verification &amp; Figures</h3>
+          <ul>
+            <li>One-click <code>--verify-only</code> runner via <code>/api/verify</code>.</li>
+            <li>Browse full CSV tables and all 5 matplotlib PNG plots.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="formula" style="margin-top: 14px;">cd pdc_topic4/frontend &amp;&amp; npm run dev &rarr; http://localhost:3000</div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 10 / 11</span></div>
+    </section>
+
+    <!-- Slide 11 -->
+    <section class="slide">
+      <div>
+        <div class="kicker">CS-424 &bull; Topic 4</div>
+        <h2>Conclusion &amp; Viva Q&amp;A Readiness</h2>
+        <p class="subtitle">Summary of achievements and key technical takeaways</p>
+        <div class="divider"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Conclusion &amp; Future Work</h3>
+          <ul>
+            <li><strong>Genuine Multi-Core Gains:</strong> Up to <strong>2.60x</strong> sorting speedup and <strong>1.89x</strong> SharedMemory search speedup with 100% assertion parity.</li>
+            <li><strong>Key Engineering Lesson:</strong> Pool reuse and zero-copy shared memory are essential to overcome Windows spawn (~2.15s) and pickle bottlenecks.</li>
+            <li><strong>Future Extensions:</strong> Parallel Merge-Path for final merge, Cython/NumPy kernels, and distributed MPI/Dask execution.</li>
+          </ul>
+        </div>
+        <div class="card sky">
+          <h3>Quick Viva Q&amp;A</h3>
+          <ul>
+            <li><strong>Why not threading?</strong> GIL serializes Python bytecode; processes bypass it.</li>
+            <li><strong>Why P=2 efficiency &gt; P=4?</strong> 2 physical cores (4 SMT threads); P=4 shares execution units.</li>
+            <li><strong>Why did pickled search slow down?</strong> Pickling O(N) ints &gt; linear scan; SharedMemory solves it.</li>
+            <li><strong>When use binary search?</strong> On sorted data (0.006ms vs 110ms parallel linear scan).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Parallel Sorting &amp; Searching System</span><span>Slide 11 / 11</span></div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button onclick="prevSlide()">&larr; Previous</button>
+    <span class="hint" id="counter">1 / 11</span>
+    <button class="primary" onclick="nextSlide()">Next &rarr;</button>
+    <button onclick="window.print()">Print / Save PDF</button>
+    <span class="hint">(Use &larr; / &rarr; arrow keys)</span>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    function show(n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
+    }
+    function nextSlide() { show(idx + 1); }
+    function prevSlide() { show(idx - 1); }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+  </script>
+</body>
+</html>
